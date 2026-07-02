@@ -1,0 +1,28 @@
+name = "telegram-uploader-bot"
+main = "src/index.js"
+compatibility_date = "2026-07-02"
+
+# Set secrets with:
+#   wrangler secret put BOT_TOKEN
+#
+# Required vars:
+#   OWNER_ID: numeric Telegram user id for the مالک
+#   MAIN_CHANNEL_ID: public/private main channel id, usually -100...
+#   DB_CHANNEL_ID: private database channel id, usually -100...
+#   BOT_USERNAME: bot username without @
+#
+# Optional vars:
+#   DEFAULT_LANGUAGE_MODE: fa | en | choice
+#   MAIN_CHANNEL_URL: join URL used by force-join prompts
+
+[vars]
+OWNER_ID = "5327165864"
+MAIN_CHANNEL_ID = "-1004223334690"
+DB_CHANNEL_ID = "-1004208092671"
+MAIN_CHANNEL_URL = "https://t.me/nasim_ar_movie"
+BOT_USERNAME = "NasimMovie_Bot"
+DEFAULT_LANGUAGE_MODE = "choice"
+
+[[kv_namespaces]]
+binding = "BOT_KV"
+id = "699292da23b645c99cbd2ec2c2acb2ad"
