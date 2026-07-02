@@ -1,84 +1,71 @@
-# Cloudflare Workers Telegram Movie Bot
+# Nasim Movie Bot
 
-Serverless Telegram bot for movie and series distribution on Cloudflare Workers.
-It uses Telegram webhooks plus Cloudflare KV for roles, user records, sessions,
-content records, and archived file mappings.
+ربات تلگرام فارسی برای انتشار فیلم و سریال روی Cloudflare Workers.
 
-## Features
+## قابلیت‌ها
 
-- Owner, Admin, Publisher, and Regular User roles.
-- Persian/English language support with global `fa`, `en`, or user-choice mode.
-- Wizard-based publishing state machine with `/cancel`.
-- Poster, titles, year, audio options, genre/synopsis, IMDb, duration, and file upload steps.
-- Automatic file size formatting.
-- Automatic quality detection from `video.height` or document filename tokens.
-- Manual quality fallback buttons.
-- Hidden database channel archiving through `copyMessage`.
-- Dynamic main-channel posts with deep-link download buttons.
-- Force-join check before serving files in private chat.
-- Series parent entries and episode publishing via `/new_series` and `/add_episode`.
-- Broadcast flow for Owners and Admins.
-- Owner/Admin configurable post template.
+- نقش‌ها: مالک، ادمین، ناشر، کاربر عادی
+- پنل فارسی با دکمه‌های تلگرامی
+- انتشار فیلم، سریال و قسمت سریال
+- آرشیو اجباری فایل‌ها داخل کانال دیتابیس
+- ذخیره اطلاعات، نقش‌ها، کاربران، سشن‌ها و لینک فایل‌ها در Cloudflare KV
+- دکمه دانلود زیر پست‌های کانال اصلی
+- هدایت کاربر به پیام خصوصی ربات با deep link
+- بررسی عضویت کاربر در کانال اصلی قبل از ارسال فایل
+- تشخیص خودکار حجم فایل
+- تشخیص خودکار کیفیت از `video.height` یا نام فایل
+- تشخیص خودکار مدت زمان برای فایل‌های Telegram Video
+- fallback دستی برای انتخاب کیفیت
+- پیام همگانی برای کاربران ثبت‌شده
+- قالب قابل تنظیم برای متن پست
 
-## Setup
+## راه‌اندازی Cloudflare
 
-1. Create a KV namespace:
+در Cloudflare یک KV بسازید و id آن را در `wrangler.toml` قرار دهید:
 
-   ```bash
-   wrangler kv namespace create BOT_KV
-   wrangler kv namespace create BOT_KV --preview
-   ```
+```toml
+[[kv_namespaces]]
+binding = "BOT_KV"
+id = "..."
+```
 
-2. Put the generated ids into `wrangler.toml`.
+متغیرهای اصلی در `wrangler.toml`:
 
-3. Configure variables in `wrangler.toml`:
+```toml
+[vars]
+OWNER_ID = "5327165864"
+MAIN_CHANNEL_ID = "-1004223334690"
+DB_CHANNEL_ID = "-1004208092671"
+MAIN_CHANNEL_URL = "https://t.me/nasim_ar_movie"
+BOT_USERNAME = "NasimMovie_Bot"
+```
 
-   - `OWNER_ID`
-   - `MAIN_CHANNEL_ID`
-   - `DB_CHANNEL_ID`
-   - `BOT_USERNAME`
-   - `MAIN_CHANNEL_URL`
-   - `DEFAULT_LANGUAGE_MODE`
+توکن ربات را داخل GitHub نگذارید. در Cloudflare به‌صورت Secret ثبت کنید:
 
-4. Store the Telegram bot token as a secret:
+```bash
+wrangler secret put BOT_TOKEN
+```
 
-   ```bash
-   wrangler secret put BOT_TOKEN
-   ```
-
-5. Deploy:
-
-   ```bash
-   npm install
-   npm run deploy
-   ```
-
-6. Set the Telegram webhook:
-
-   ```bash
-   curl "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<worker-url>"
-   ```
-
-## Commands
+## دستورات ربات
 
 - `/start`
-- `/help`
-- `/cancel`
 - `/upload`
-- `/new_series`
-- `/add_episode`
+- `/movie`
+- `/series`
+- `/episode`
+- `/cancel`
 - `/broadcast`
-- `/setlang fa|en|choice`
-- `/settemplate <template>`
-- `/addadmin <telegram_id>`
-- `/removeadmin <telegram_id>`
-- `/addpublisher <telegram_id>`
-- `/removepublisher <telegram_id>`
+- `/template`
+- `/addpublisher USER_ID`
+- `/removepublisher USER_ID`
+- `/addadmin USER_ID`
+- `/removeadmin USER_ID`
 
-## Template Tokens
+## قالب پست
 
-The default template can be replaced by the Owner/Admin using `/settemplate`.
-Supported tokens:
+با دستور `/template` می‌توانید قالب پست را تغییر دهید.
+
+توکن‌های قابل استفاده:
 
 - `{title}`
 - `{english_title}`
@@ -94,4 +81,11 @@ Supported tokens:
 - `{season}`
 - `{episode}`
 
-Template text may contain Telegram HTML. User-provided token values are escaped.
+## نکته مهم
+
+ربات باید در هر دو کانال ادمین باشد:
+
+- کانال اصلی: برای انتشار پست و بررسی عضویت
+- کانال دیتابیس: برای ذخیره فایل‌ها و ارسال دوباره آن‌ها
+
+اگر فایل از کانال دیتابیس حذف شود، لینک دانلود همان فایل ممکن است از کار بیفتد.

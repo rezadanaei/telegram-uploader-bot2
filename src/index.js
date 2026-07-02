@@ -1,484 +1,466 @@
-const SESSION_TTL = 60 * 60 * 6;
-const DEFAULT_TEMPLATE =
-  "{title_line}\n\n🎬 {type_label}\n📅 {year}\n🎙 {audio}\n🎭 {genres}\n⭐ IMDb: {imdb}\n⏱ {duration}\n\n{description}";
+const SESSION_TTL = 60 * 60 * 8;
+const DEFAULT_TEMPLATE = [
+  "<b>{title_line}</b>",
+  "",
+  "نوع: {type_label}",
+  "سال انتشار: {year}",
+  "زبان/صدا: {audio}",
+  "ژانر: {genres}",
+  "امتیاز IMDb: {imdb}",
+  "مدت زمان: {duration}",
+  "",
+  "{description}"
+].join("\n");
 
-const I18N = {
-  fa: {
-    chooseLanguage: "زبان خود را انتخاب کنید:",
-    savedLanguage: "زبان ذخیره شد.",
-    unauthorized: "شما به این بخش دسترسی ندارید.",
-    cancelled: "عملیات لغو شد.",
-    startUpload: "نوع محتوا را انتخاب کنید:",
-    sendPoster: "پوستر را ارسال کنید.",
-    sendTitle: "نام فیلم/سریال را ارسال کنید.",
-    sendEnglishTitle: "نام انگلیسی را ارسال کنید یا /skip بزنید.",
-    sendYear: "سال انتشار را ارسال کنید.",
-    chooseAudio: "زبان/صدا را انتخاب کنید. می‌توانید چند گزینه انتخاب کنید و سپس ادامه دهید.",
-    sendGenreDesc: "ژانرها و خلاصه کوتاه را ارسال کنید.",
-    sendImdb: "امتیاز IMDb را ارسال کنید یا /skip بزنید.",
-    sendDuration: "مدت زمان را ارسال کنید یا /skip بزنید.",
-    sendFiles: "فایل‌های ویدیو/داکیومنت را ارسال کنید. پس از پایان، دکمه بازبینی را بزنید.",
-    pickQuality: "کیفیت فایل تشخیص داده نشد. کیفیت را انتخاب کنید:",
-    review: "پیش‌نمایش آماده است.",
-    published: "منتشر شد.",
-    needJoin: "برای دریافت فایل ابتدا عضو کانال شوید.",
-    fileMissing: "فایل پیدا نشد.",
-    broadcastAsk: "پیام همگانی را ارسال کنید.",
-    broadcastDone: "ارسال همگانی انجام شد.",
-    seriesParentAsk: "شناسه سریال والد را ارسال کنید یا برای ساخت سریال جدید /new_series بزنید.",
-    seasonAsk: "شماره فصل را ارسال کنید.",
-    episodeAsk: "شماره قسمت را ارسال کنید.",
-    join: "عضویت در کانال",
-    retry: "بررسی دوباره",
-    reviewButton: "بازبینی",
-    publish: "انتشار",
-    addMore: "افزودن فایل",
-    done: "ادامه",
-    skip: "رد کردن"
-  },
-  en: {
-    chooseLanguage: "Choose your language:",
-    savedLanguage: "Language saved.",
-    unauthorized: "You do not have access to this section.",
-    cancelled: "Operation cancelled.",
-    startUpload: "Choose content type:",
-    sendPoster: "Send the poster image.",
-    sendTitle: "Send the movie/series title.",
-    sendEnglishTitle: "Send the English title or use /skip.",
-    sendYear: "Send the release year.",
-    chooseAudio: "Choose language/audio. You can select multiple options, then continue.",
-    sendGenreDesc: "Send genres and a short synopsis.",
-    sendImdb: "Send IMDb rating or use /skip.",
-    sendDuration: "Send duration or use /skip.",
-    sendFiles: "Send video/document files. Tap Review when finished.",
-    pickQuality: "Quality was not detected. Pick it manually:",
-    review: "Preview is ready.",
-    published: "Published.",
-    needJoin: "Join the channel before receiving this file.",
-    fileMissing: "File was not found.",
-    broadcastAsk: "Send the broadcast message.",
-    broadcastDone: "Broadcast finished.",
-    seriesParentAsk: "Send parent series id or use /new_series to create one.",
-    seasonAsk: "Send season number.",
-    episodeAsk: "Send episode number.",
-    join: "Join channel",
-    retry: "Check again",
-    reviewButton: "Review",
-    publish: "Publish",
-    addMore: "Add more files",
-    done: "Continue",
-    skip: "Skip"
-  }
+const TEXT = {
+  welcome:
+    "به پنل ربات نسیم مووی خوش آمدید.\n\nاز دکمه‌های زیر استفاده کنید یا دستور /upload را بفرستید.",
+  userWelcome:
+    "سلام. برای دریافت فایل‌ها، از دکمه‌های دانلود زیر پست‌های کانال استفاده کنید.",
+  noAccess: "شما به این بخش دسترسی ندارید.",
+  cancelled: "عملیات لغو شد.",
+  chooseType: "نوع محتوایی که می‌خواهید منتشر کنید را انتخاب کنید:",
+  poster: "پوستر را به‌صورت عکس ارسال کنید.",
+  parentId: "شناسه سریال والد را ارسال کنید.",
+  season: "شماره فصل را ارسال کنید.",
+  episode: "شماره قسمت را ارسال کنید.",
+  title: "نام فارسی فیلم/سریال را ارسال کنید.",
+  englishTitle: "نام انگلیسی را ارسال کنید یا /skip بزنید.",
+  year: "سال انتشار را ارسال کنید. مثال: 2026",
+  audio: "زبان/صدا را انتخاب کنید. می‌توانید چند مورد انتخاب کنید و سپس «ادامه» را بزنید.",
+  genres: "ژانرها را ارسال کنید. مثال: اکشن، درام، جنایی",
+  description: "خلاصه کوتاه را ارسال کنید.",
+  imdb: "امتیاز IMDb را ارسال کنید یا /skip بزنید.",
+  duration: "مدت زمان را ارسال کنید یا /skip بزنید. اگر فایل را به شکل Video بفرستید، ربات تلاش می‌کند خودش تشخیص دهد.",
+  files:
+    "فایل‌های ویدیو یا داکیومنت را ارسال کنید.\n\nهر فایل همان لحظه داخل کانال دیتابیس آرشیو می‌شود. بعد از پایان، «پیش‌نمایش» را بزنید.",
+  needFile: "برای انتشار، حداقل یک فایل باید آرشیو شده باشد.",
+  needPoster: "برای انتشار، پوستر لازم است.",
+  needQuality: "کیفیت این فایل تشخیص داده نشد. کیفیت را انتخاب کنید:",
+  archived: "فایل با موفقیت در کانال دیتابیس آرشیو شد.",
+  archiveFailed:
+    "آرشیو فایل در کانال دیتابیس ناموفق بود.\n\nلطفا مطمئن شوید ربات در کانال دیتابیس ادمین است و اجازه ارسال فایل دارد.",
+  previewReady: "پیش‌نمایش آماده است. اگر همه چیز درست است، انتشار را بزنید.",
+  published: "پست در کانال اصلی منتشر شد.",
+  publishFailed:
+    "انتشار در کانال اصلی ناموفق بود.\n\nلطفا مطمئن شوید ربات در کانال اصلی ادمین است و اجازه ارسال پست دارد.",
+  joinRequired: "برای دریافت فایل ابتدا باید عضو کانال اصلی شوید.",
+  fileMissing: "فایل پیدا نشد یا حذف شده است.",
+  dbFileMissing:
+    "پیام فایل در کانال دیتابیس پیدا نشد. اگر پیام از کانال دیتابیس حذف شده باشد، لینک دانلود از کار می‌افتد.",
+  broadcastAsk: "پیام همگانی را ارسال کنید. برای لغو /cancel را بزنید.",
+  broadcastDone: "ارسال همگانی تمام شد.",
+  templateAsk: "قالب جدید پست را ارسال کنید.",
+  templateSaved: "قالب ذخیره شد.",
+  roleUpdated: "نقش کاربر به‌روزرسانی شد.",
+  badUsage: "فرمت دستور درست نیست.",
+  done: "ادامه",
+  review: "پیش‌نمایش",
+  publish: "انتشار",
+  join: "عضویت در کانال",
+  retry: "بررسی دوباره"
 };
 
 export default {
   async fetch(request, env) {
     if (request.method === "GET") {
-      return json({ ok: true, service: "telegram-uploader-bot" });
+      return json({ ok: true, name: "nasim-movie-bot" });
     }
 
     if (request.method !== "POST") {
       return new Response("Method Not Allowed", { status: 405 });
     }
 
-    const update = await request.json();
-    await handleUpdate(update, env);
-    return json({ ok: true });
+    try {
+      const update = await request.json();
+      await handleUpdate(update, env);
+      return json({ ok: true });
+    } catch (error) {
+      console.error(error);
+      return json({ ok: false, error: String(error?.message || error) }, { status: 200 });
+    }
   }
 };
 
 async function handleUpdate(update, env) {
-  if (update.callback_query) {
-    return handleCallback(update.callback_query, env);
-  }
+  if (update.callback_query) return handleCallback(update.callback_query, env);
 
   const message = update.message || update.edited_message;
   if (!message?.from) return;
 
   await recordUser(message.from, env);
 
-  const text = message.text?.trim();
-  if (text?.startsWith("/")) {
-    return handleCommand(message, text, env);
-  }
+  const text = (message.text || "").trim();
+  if (text.startsWith("/")) return handleCommand(message, text, env);
 
   const session = await getSession(message.from.id, env);
-  if (session?.flow === "broadcast") {
-    return runBroadcast(message, session, env);
-  }
-  if (session?.flow === "publish") {
-    return continuePublishWizard(message, session, env);
-  }
+  if (!session) return;
+
+  if (session.flow === "publish") return continuePublish(message, session, env);
+  if (session.flow === "broadcast") return sendBroadcast(message, env);
+  if (session.flow === "template") return saveTemplate(message, env);
 }
 
 async function handleCommand(message, text, env) {
-  const [command, ...args] = text.split(/\s+/);
-  const userId = message.from.id;
-  const lang = await langForUser(userId, env);
-  const role = await roleFor(userId, env);
+  const [commandRaw, ...args] = text.split(/\s+/);
+  const command = commandRaw.split("@")[0];
+  const role = await roleFor(message.from.id, env);
 
   if (command === "/start") {
     const payload = args.join(" ");
-    if (payload?.startsWith("file_")) {
-      return serveDeepLinkedFile(message, payload.slice(5), env);
+    if (payload.startsWith("file_")) {
+      return serveFile(message, payload.slice(5), env);
     }
-    return startUser(message, env);
+    return sendStart(message, role, env);
   }
 
   if (command === "/cancel") {
-    await clearSession(userId, env);
-    return sendMessage(env, message.chat.id, t(lang, "cancelled"));
+    await clearSession(message.from.id, env);
+    return sendMessage(env, message.chat.id, TEXT.cancelled, mainMenu(role));
   }
 
   if (command === "/skip") {
-    const session = await getSession(userId, env);
+    const session = await getSession(message.from.id, env);
     if (session?.flow === "publish") {
-      return continuePublishWizard({ ...message, text: "" }, session, env, true);
+      return continuePublish({ ...message, text: "" }, session, env, true);
     }
   }
 
-  if (command === "/upload" || command === "/publish") {
+  if (command === "/upload" || command === "/movie" || command === "/series" || command === "/episode") {
     if (!canPublish(role)) return deny(message, env);
-    return askContentType(message, env);
-  }
-
-  if (command === "/new_series") {
-    if (!canPublish(role)) return deny(message, env);
-    return startPublishSession(message, env, "series_parent");
-  }
-
-  if (command === "/add_episode") {
-    if (!canPublish(role)) return deny(message, env);
-    return startPublishSession(message, env, "episode");
+    if (command === "/movie") return startPublish(message, "movie", env);
+    if (command === "/series") return startPublish(message, "series", env);
+    if (command === "/episode") return startPublish(message, "episode", env);
+    return sendMessage(env, message.chat.id, TEXT.chooseType, typeKeyboard());
   }
 
   if (command === "/broadcast") {
     if (!canManage(role)) return deny(message, env);
-    await putSession(userId, { flow: "broadcast" }, env);
-    return sendMessage(env, message.chat.id, t(lang, "broadcastAsk"));
+    await putSession(message.from.id, { flow: "broadcast" }, env);
+    return sendMessage(env, message.chat.id, TEXT.broadcastAsk);
   }
 
-  if (command === "/setlang") {
+  if (command === "/template") {
     if (!canManage(role)) return deny(message, env);
-    const mode = args[0];
-    if (!["fa", "en", "choice"].includes(mode)) {
-      return sendMessage(env, message.chat.id, "Usage: /setlang fa|en|choice");
+    const inlineTemplate = text.replace(/^\/template(@\w+)?\s*/i, "").trim();
+    if (inlineTemplate) {
+      await saveTemplate({ ...message, text: inlineTemplate }, env);
+      return;
     }
-    const settings = await getSettings(env);
-    settings.languageMode = mode;
-    await putSettings(settings, env);
-    return sendMessage(env, message.chat.id, `Language mode: ${mode}`);
-  }
-
-  if (command === "/settemplate") {
-    if (!canManage(role)) return deny(message, env);
-    const template = text.replace(/^\/settemplate(@\w+)?\s*/i, "").trim();
-    if (!template) return sendMessage(env, message.chat.id, "Usage: /settemplate template text");
-    const settings = await getSettings(env);
-    settings.template = template;
-    await putSettings(settings, env);
-    return sendMessage(env, message.chat.id, "Template saved.");
+    await putSession(message.from.id, { flow: "template" }, env);
+    return sendMessage(env, message.chat.id, TEXT.templateAsk);
   }
 
   if (command === "/addadmin" || command === "/removeadmin") {
     if (role !== "owner") return deny(message, env);
-    return changeRole(message, args[0], command === "/addadmin" ? "addAdmin" : "removeAdmin", env);
+    return changeRole(message, args[0], command === "/addadmin" ? "admin" : "removeAdmin", env);
   }
 
   if (command === "/addpublisher" || command === "/removepublisher") {
     if (!canManage(role)) return deny(message, env);
-    return changeRole(message, args[0], command === "/addpublisher" ? "addPublisher" : "removePublisher", env);
+    return changeRole(message, args[0], command === "/addpublisher" ? "publisher" : "removePublisher", env);
   }
 
   if (command === "/help") {
-    return sendMessage(env, message.chat.id, helpFor(role));
+    return sendMessage(env, message.chat.id, help(role), mainMenu(role));
   }
 }
 
 async function handleCallback(query, env) {
-  const userId = query.from.id;
-  await recordUser(query.from, env);
   const data = query.data || "";
-  const lang = await langForUser(userId, env);
+  const role = await roleFor(query.from.id, env);
+  await recordUser(query.from, env);
 
-  if (data.startsWith("lang:")) {
-    const selected = data.slice(5);
-    await updateUser(userId, { language: selected }, env);
-    await answerCallback(env, query.id, t(selected, "savedLanguage"));
-    return sendMessage(env, query.message.chat.id, t(selected, "savedLanguage"));
-  }
-
-  const role = await roleFor(userId, env);
-  if (data.startsWith("type:")) {
-    if (!canPublish(role)) return answerCallback(env, query.id, t(lang, "unauthorized"), true);
+  if (data.startsWith("new:")) {
+    if (!canPublish(role)) return answerCallback(env, query.id, TEXT.noAccess, true);
     await answerCallback(env, query.id);
-    return startPublishSession(query.message, env, data.slice(5), userId);
+    return startPublish({ ...query.message, from: query.from }, data.slice(4), env);
   }
 
-  const session = await getSession(userId, env);
-  if (!session?.flow) return answerCallback(env, query.id);
+  if (data === "menu") {
+    await answerCallback(env, query.id);
+    return sendStart({ ...query.message, from: query.from }, role, env);
+  }
+
+  const session = await getSession(query.from.id, env);
+  if (!session?.flow) {
+    return answerCallback(env, query.id);
+  }
 
   if (data.startsWith("audio:")) {
     session.data.audio = toggle(session.data.audio || [], data.slice(6));
-    await putSession(userId, session, env);
-    return answerCallback(env, query.id, session.data.audio.join(", ") || "None");
+    await putSession(query.from.id, session, env);
+    return answerCallback(env, query.id, `انتخاب شده: ${(session.data.audio || []).join("، ") || "هیچکدام"}`);
   }
 
   if (data === "audio_done") {
-    session.step = "genre_desc";
-    await putSession(userId, session, env);
+    session.step = "genres";
+    await putSession(query.from.id, session, env);
     await answerCallback(env, query.id);
-    return sendMessage(env, query.message.chat.id, t(lang, "sendGenreDesc"));
+    return sendMessage(env, query.message.chat.id, TEXT.genres);
   }
 
   if (data.startsWith("quality:")) {
     const pending = session.pendingFile;
     if (!pending) return answerCallback(env, query.id);
+
     pending.quality = data.slice(8);
-    await addArchivedFile(query.message.chat.id, userId, pending, session, env);
-    delete session.pendingFile;
-    await putSession(userId, session, env);
     await answerCallback(env, query.id, pending.quality);
-    return promptForMoreFiles(query.message.chat.id, lang, env);
+    return archivePendingFile(query.message.chat.id, query.from.id, session, pending, env);
   }
 
   if (data === "review") {
     await answerCallback(env, query.id);
-    return showReview(query.message.chat.id, userId, session, env);
+    return showPreview(query.message.chat.id, query.from.id, session, env);
   }
 
-  if (data === "publish_confirm") {
+  if (data === "publish") {
     await answerCallback(env, query.id);
-    return publishContent(query.message.chat.id, userId, session, env);
+    return publishContent(query.message.chat.id, query.from.id, session, env);
   }
+
+  return answerCallback(env, query.id);
 }
 
-async function startUser(message, env) {
-  const settings = await getSettings(env);
-  const lang = await langForUser(message.from.id, env);
-  if (settings.languageMode === "choice") {
-    const user = await getUser(message.from.id, env);
-    if (!user.language) {
-      return sendMessage(env, message.chat.id, t("en", "chooseLanguage"), {
-        inline_keyboard: [[
-          { text: "فارسی", callback_data: "lang:fa" },
-          { text: "English", callback_data: "lang:en" }
-        ]]
-      });
-    }
-  }
-  return sendMessage(env, message.chat.id, helpFor(await roleFor(message.from.id, env)) || t(lang, "savedLanguage"));
+async function sendStart(message, role, env) {
+  const text = canPublish(role) ? TEXT.welcome : TEXT.userWelcome;
+  return sendMessage(env, message.chat.id, text, mainMenu(role));
 }
 
-async function askContentType(message, env) {
-  const lang = await langForUser(message.from.id, env);
-  return sendMessage(env, message.chat.id, t(lang, "startUpload"), {
-    inline_keyboard: [[
-      { text: "Movie", callback_data: "type:movie" },
-      { text: "Series Parent", callback_data: "type:series_parent" },
-      { text: "Episode", callback_data: "type:episode" }
-    ]]
-  });
-}
-
-async function startPublishSession(message, env, contentType, explicitUserId) {
-  const userId = explicitUserId || message.from.id;
-  const lang = await langForUser(userId, env);
+async function startPublish(message, type, env) {
   const session = {
     flow: "publish",
-    type: contentType,
-    step: contentType === "episode" ? "series_parent" : "poster",
-    data: { type: contentType, files: [], audio: [] }
+    step: type === "episode" ? "parentId" : "poster",
+    data: {
+      type,
+      files: [],
+      audio: []
+    }
   };
-  await putSession(userId, session, env);
-  const prompt = contentType === "episode" ? t(lang, "seriesParentAsk") : t(lang, "sendPoster");
-  return sendMessage(env, message.chat.id, prompt);
+  await putSession(message.from.id, session, env);
+  return sendMessage(env, message.chat.id, promptForStep(session.step));
 }
 
-async function continuePublishWizard(message, session, env, skipped = false) {
-  const userId = message.from.id;
-  const chatId = message.chat.id;
-  const lang = await langForUser(userId, env);
-  const data = session.data;
-
+async function continuePublish(message, session, env, skipped = false) {
   if (session.pendingFile) {
-    return sendMessage(env, chatId, t(lang, "pickQuality"), qualityKeyboard());
+    return sendMessage(env, message.chat.id, TEXT.needQuality, qualityKeyboard());
   }
+
+  const data = session.data;
+  const userId = message.from.id;
 
   switch (session.step) {
-    case "series_parent":
-      data.parentId = (message.text || "").trim();
+    case "parentId":
+      data.parentId = cleanText(message.text);
       session.step = "season";
-      await putSession(userId, session, env);
-      return sendMessage(env, chatId, t(lang, "seasonAsk"));
+      break;
     case "season":
-      data.season = (message.text || "").trim();
+      data.season = cleanText(message.text);
       session.step = "episode";
-      await putSession(userId, session, env);
-      return sendMessage(env, chatId, t(lang, "episodeAsk"));
+      break;
     case "episode":
-      data.episode = (message.text || "").trim();
+      data.episode = cleanText(message.text);
       session.step = "poster";
-      await putSession(userId, session, env);
-      return sendMessage(env, chatId, t(lang, "sendPoster"));
+      break;
     case "poster": {
       const photo = largestPhoto(message.photo);
-      if (!photo) return sendMessage(env, chatId, t(lang, "sendPoster"));
+      if (!photo) return sendMessage(env, message.chat.id, TEXT.poster);
       data.posterFileId = photo.file_id;
       session.step = "title";
-      await putSession(userId, session, env);
-      return sendMessage(env, chatId, t(lang, "sendTitle"));
+      break;
     }
     case "title":
-      data.title = message.text || "";
-      session.step = "english_title";
-      await putSession(userId, session, env);
-      return sendMessage(env, chatId, t(lang, "sendEnglishTitle"));
-    case "english_title":
-      data.englishTitle = skipped ? "" : (message.text || "");
+      data.title = cleanText(message.text);
+      session.step = "englishTitle";
+      break;
+    case "englishTitle":
+      data.englishTitle = skipped ? "" : cleanText(message.text);
       session.step = "year";
-      await putSession(userId, session, env);
-      return sendMessage(env, chatId, t(lang, "sendYear"));
+      break;
     case "year":
-      data.year = message.text || "";
+      data.year = cleanText(message.text);
       session.step = "audio";
       await putSession(userId, session, env);
-      return sendMessage(env, chatId, t(lang, "chooseAudio"), audioKeyboard());
-    case "genre_desc":
-      data.genreDesc = message.text || "";
+      return sendMessage(env, message.chat.id, TEXT.audio, audioKeyboard(data.audio));
+    case "genres":
+      data.genres = cleanText(message.text);
+      session.step = "description";
+      break;
+    case "description":
+      data.description = cleanText(message.text);
       session.step = "imdb";
-      await putSession(userId, session, env);
-      return sendMessage(env, chatId, t(lang, "sendImdb"));
+      break;
     case "imdb":
-      data.imdb = skipped ? "" : (message.text || "");
+      data.imdb = skipped ? "" : cleanText(message.text);
       session.step = "duration";
-      await putSession(userId, session, env);
-      return sendMessage(env, chatId, t(lang, "sendDuration"));
+      break;
     case "duration":
-      data.duration = skipped ? "" : (message.text || "");
+      data.duration = skipped ? "" : cleanText(message.text);
       session.step = "files";
-      await putSession(userId, session, env);
-      return promptForMoreFiles(chatId, lang, env);
+      break;
     case "files":
-      return handleFileUpload(message, session, env);
+      return receiveFile(message, session, env);
+    default:
+      await clearSession(userId, env);
+      return sendMessage(env, message.chat.id, TEXT.cancelled);
   }
+
+  await putSession(userId, session, env);
+  return sendMessage(env, message.chat.id, promptForStep(session.step));
 }
 
-async function handleFileUpload(message, session, env) {
+async function receiveFile(message, session, env) {
   const media = extractMedia(message);
-  const lang = await langForUser(message.from.id, env);
-  if (!media) return promptForMoreFiles(message.chat.id, lang, env);
+  if (!media) {
+    return sendMessage(env, message.chat.id, TEXT.files, fileActionsKeyboard());
+  }
 
-  const archived = {
+  const pending = {
     ...media,
-    sourceChatId: message.chat.id,
-    sourceMessageId: message.message_id,
-    sizeLabel: formatBytes(media.fileSize),
-    audio: session.data.audio || []
+    audio: session.data.audio || [],
+    uploadedBy: message.from.id,
+    originalMessageId: message.message_id,
+    originalChatId: message.chat.id
   };
 
-  if (!archived.quality) {
-    session.pendingFile = archived;
-    await putSession(message.from.id, session, env);
-    return sendMessage(env, message.chat.id, t(lang, "pickQuality"), qualityKeyboard());
+  if (!session.data.duration && pending.duration) {
+    session.data.duration = formatDuration(pending.duration);
   }
 
-  await addArchivedFile(message.chat.id, message.from.id, archived, session, env);
-  await putSession(message.from.id, session, env);
-  return promptForMoreFiles(message.chat.id, lang, env);
+  if (!pending.quality) {
+    session.pendingFile = pending;
+    await putSession(message.from.id, session, env);
+    return sendMessage(env, message.chat.id, TEXT.needQuality, qualityKeyboard());
+  }
+
+  return archivePendingFile(message.chat.id, message.from.id, session, pending, env);
 }
 
-async function addArchivedFile(chatId, userId, file, session, env) {
-  const archivedMessage = await archiveMediaToDatabaseChannel(file, env);
+async function archivePendingFile(chatId, userId, session, file, env) {
+  let archived;
+  try {
+    archived = await sendMediaToDbChannel(file, env);
+  } catch (error) {
+    await putSession(userId, session, env);
+    return sendMessage(env, chatId, `${TEXT.archiveFailed}\n\nخطا: ${escapeHtml(error.message || error)}`);
+  }
+
   const id = crypto.randomUUID();
   const stored = {
     id,
     kind: file.kind,
     fileId: file.fileId,
+    fileUniqueId: file.fileUniqueId,
     fileName: file.fileName || "",
+    mimeType: file.mimeType || "",
     fileSize: file.fileSize || 0,
-    sizeLabel: file.sizeLabel || formatBytes(file.fileSize),
+    sizeLabel: formatBytes(file.fileSize),
     quality: file.quality,
+    duration: file.duration ? formatDuration(file.duration) : "",
     audio: file.audio || [],
     dbChatId: env.DB_CHANNEL_ID,
-    dbMessageId: archivedMessage.result?.message_id,
+    dbMessageId: archived.result?.message_id,
     createdAt: new Date().toISOString()
   };
+
   session.data.files.push(stored);
+  delete session.pendingFile;
   await env.BOT_KV.put(`file:${id}`, JSON.stringify(stored));
-  await sendMessage(env, chatId, `Saved: ${stored.quality} ${stored.sizeLabel}`);
+  await putSession(userId, session, env);
+
+  return sendMessage(
+    env,
+    chatId,
+    [
+      TEXT.archived,
+      "",
+      `کیفیت: ${escapeHtml(stored.quality)}`,
+      `حجم: ${escapeHtml(stored.sizeLabel || "-")}`,
+      stored.duration ? `زمان: ${escapeHtml(stored.duration)}` : "",
+      `پیام دیتابیس: ${escapeHtml(String(stored.dbMessageId || "-"))}`
+    ].filter(Boolean).join("\n"),
+    fileActionsKeyboard()
+  );
 }
 
-async function archiveMediaToDatabaseChannel(file, env) {
-  const method = file.kind === "video" ? "sendVideo" : "sendDocument";
-  return telegram(env, method, {
-    chat_id: env.DB_CHANNEL_ID,
-    [file.kind]: file.fileId
-  });
-}
+async function showPreview(chatId, userId, session, env) {
+  const validation = validateContent(session.data);
+  if (validation) return sendMessage(env, chatId, validation, fileActionsKeyboard());
 
-async function showReview(chatId, userId, session, env) {
-  const lang = await langForUser(userId, env);
   const caption = await renderCaption(session.data, env);
   await sendPhoto(env, chatId, session.data.posterFileId, caption, downloadKeyboard(session.data.files, env));
-  return sendMessage(env, chatId, t(lang, "review"), {
-    inline_keyboard: [[{ text: t(lang, "publish"), callback_data: "publish_confirm" }]]
-  });
+  return sendMessage(env, chatId, TEXT.previewReady, publishKeyboard());
 }
 
 async function publishContent(chatId, userId, session, env) {
-  const lang = await langForUser(userId, env);
-  const id = crypto.randomUUID();
+  const validation = validateContent(session.data);
+  if (validation) return sendMessage(env, chatId, validation, fileActionsKeyboard());
+
+  const contentId = crypto.randomUUID();
   const entry = {
-    id,
+    id: contentId,
     ...session.data,
     createdBy: userId,
     createdAt: new Date().toISOString()
   };
-  await env.BOT_KV.put(`content:${id}`, JSON.stringify(entry));
-
-  if (entry.type === "series_parent") {
-    await env.BOT_KV.put(`series:${id}`, JSON.stringify(entry));
-  }
 
   const caption = await renderCaption(entry, env);
-  await sendPhoto(env, env.MAIN_CHANNEL_ID, entry.posterFileId, caption, downloadKeyboard(entry.files, env));
+  let published;
+  try {
+    published = await sendPhoto(env, env.MAIN_CHANNEL_ID, entry.posterFileId, caption, downloadKeyboard(entry.files, env));
+  } catch (error) {
+    return sendMessage(env, chatId, `${TEXT.publishFailed}\n\nخطا: ${escapeHtml(error.message || error)}`);
+  }
+
+  entry.mainChatId = env.MAIN_CHANNEL_ID;
+  entry.mainMessageId = published.result?.message_id;
+
+  await env.BOT_KV.put(`content:${contentId}`, JSON.stringify(entry));
+  if (entry.type === "series") await env.BOT_KV.put(`series:${contentId}`, JSON.stringify(entry));
+  if (entry.type === "episode" && entry.parentId) {
+    await addEpisodeToSeries(entry.parentId, contentId, env);
+  }
+
   await clearSession(userId, env);
-  return sendMessage(env, chatId, `${t(lang, "published")}\nID: ${id}`);
+  return sendMessage(env, chatId, `${TEXT.published}\n\nشناسه محتوا: ${contentId}`, mainMenu(await roleFor(userId, env)));
 }
 
-async function serveDeepLinkedFile(message, fileId, env) {
-  const lang = await langForUser(message.from.id, env);
+async function serveFile(message, fileId, env) {
   const file = await getJson(env, `file:${fileId}`);
-  if (!file) return sendMessage(env, message.chat.id, t(lang, "fileMissing"));
+  if (!file) return sendMessage(env, message.chat.id, TEXT.fileMissing);
 
   const joined = await isMainChannelMember(message.from.id, env);
   if (!joined) {
-    return sendMessage(env, message.chat.id, t(lang, "needJoin"), {
+    return sendMessage(env, message.chat.id, TEXT.joinRequired, {
       inline_keyboard: [[
-        { text: t(lang, "join"), url: channelUrl(env) },
-        { text: t(lang, "retry"), url: `https://t.me/${env.BOT_USERNAME}?start=file_${fileId}` }
+        { text: TEXT.join, url: channelUrl(env) },
+        { text: TEXT.retry, url: `https://t.me/${env.BOT_USERNAME}?start=file_${fileId}` }
       ]]
     });
   }
 
   if (file.dbMessageId) {
-    return telegram(env, "copyMessage", {
-      chat_id: message.chat.id,
-      from_chat_id: file.dbChatId,
-      message_id: file.dbMessageId
-    });
+    try {
+      return telegram(env, "copyMessage", {
+        chat_id: message.chat.id,
+        from_chat_id: file.dbChatId,
+        message_id: file.dbMessageId
+      });
+    } catch {
+      return sendByFileId(message.chat.id, file, env);
+    }
   }
 
-  const method = file.kind === "video" ? "sendVideo" : "sendDocument";
-  return telegram(env, method, { chat_id: message.chat.id, [file.kind]: file.fileId });
+  return sendByFileId(message.chat.id, file, env);
 }
 
-async function runBroadcast(message, session, env) {
+async function sendBroadcast(message, env) {
   const role = await roleFor(message.from.id, env);
   if (!canManage(role)) return deny(message, env);
+
   const users = await getJson(env, "users:index", []);
   let sent = 0;
+
   for (const userId of users) {
     try {
       if (message.text) {
@@ -492,28 +474,286 @@ async function runBroadcast(message, session, env) {
       }
       sent++;
     } catch {
-      // Telegram rejects blocked users; keep broadcasting to the rest.
+      // Users can block the bot; continue with the rest.
     }
   }
+
   await clearSession(message.from.id, env);
-  const lang = await langForUser(message.from.id, env);
-  return sendMessage(env, message.chat.id, `${t(lang, "broadcastDone")} (${sent}/${users.length})`);
+  return sendMessage(env, message.chat.id, `${TEXT.broadcastDone}\nارسال موفق: ${sent} از ${users.length}`);
+}
+
+async function saveTemplate(message, env) {
+  const role = await roleFor(message.from.id, env);
+  if (!canManage(role)) return deny(message, env);
+
+  const template = cleanText(message.text);
+  if (!template) return sendMessage(env, message.chat.id, TEXT.badUsage);
+
+  const settings = await getSettings(env);
+  settings.template = template;
+  await putSettings(settings, env);
+  await clearSession(message.from.id, env);
+  return sendMessage(env, message.chat.id, TEXT.templateSaved, mainMenu(role));
 }
 
 async function changeRole(message, rawId, action, env) {
-  const id = Number(rawId);
-  if (!Number.isFinite(id)) return sendMessage(env, message.chat.id, "Usage: command <telegram_user_id>");
+  const targetId = Number(rawId);
+  if (!Number.isFinite(targetId)) return sendMessage(env, message.chat.id, `${TEXT.badUsage}\nمثال: /addpublisher 123456`);
+
   const settings = await getSettings(env);
   settings.admins ||= [];
   settings.publishers ||= [];
 
-  if (action === "addAdmin") settings.admins = unique([...settings.admins, id]);
-  if (action === "removeAdmin") settings.admins = settings.admins.filter((x) => x !== id);
-  if (action === "addPublisher") settings.publishers = unique([...settings.publishers, id]);
-  if (action === "removePublisher") settings.publishers = settings.publishers.filter((x) => x !== id);
+  if (action === "admin") settings.admins = unique([...settings.admins, targetId]);
+  if (action === "publisher") settings.publishers = unique([...settings.publishers, targetId]);
+  if (action === "removeAdmin") settings.admins = settings.admins.filter((id) => Number(id) !== targetId);
+  if (action === "removePublisher") settings.publishers = settings.publishers.filter((id) => Number(id) !== targetId);
 
   await putSettings(settings, env);
-  return sendMessage(env, message.chat.id, "Role updated.");
+  return sendMessage(env, message.chat.id, TEXT.roleUpdated);
+}
+
+function validateContent(data) {
+  if (!data.posterFileId) return TEXT.needPoster;
+  if (!data.files?.length) return TEXT.needFile;
+  if (!data.title) return TEXT.title;
+  return "";
+}
+
+async function sendMediaToDbChannel(file, env) {
+  if (file.kind === "video") {
+    return telegram(env, "sendVideo", {
+      chat_id: env.DB_CHANNEL_ID,
+      video: file.fileId,
+      supports_streaming: true
+    });
+  }
+
+  return telegram(env, "sendDocument", {
+    chat_id: env.DB_CHANNEL_ID,
+    document: file.fileId
+  });
+}
+
+async function sendByFileId(chatId, file, env) {
+  if (file.kind === "video") {
+    return telegram(env, "sendVideo", {
+      chat_id: chatId,
+      video: file.fileId,
+      supports_streaming: true
+    });
+  }
+
+  return telegram(env, "sendDocument", {
+    chat_id: chatId,
+    document: file.fileId
+  });
+}
+
+function extractMedia(message) {
+  if (message.video) {
+    return {
+      kind: "video",
+      fileId: message.video.file_id,
+      fileUniqueId: message.video.file_unique_id,
+      fileName: message.video.file_name || "",
+      mimeType: message.video.mime_type || "video/mp4",
+      fileSize: message.video.file_size || 0,
+      duration: message.video.duration || 0,
+      quality: message.video.height ? `${message.video.height}p` : null
+    };
+  }
+
+  if (message.document) {
+    return {
+      kind: "document",
+      fileId: message.document.file_id,
+      fileUniqueId: message.document.file_unique_id,
+      fileName: message.document.file_name || "",
+      mimeType: message.document.mime_type || "",
+      fileSize: message.document.file_size || 0,
+      duration: detectDuration(message.document.file_name || ""),
+      quality: detectQuality(message.document.file_name || "")
+    };
+  }
+
+  return null;
+}
+
+function detectQuality(fileName) {
+  const match = fileName.match(/\b(2160p|4k|1080p|720p|480p|360p)\b/i);
+  if (!match) return null;
+  const value = match[1].toLowerCase();
+  if (value === "4k" || value === "2160p") return "4K";
+  return value;
+}
+
+function detectDuration(fileName) {
+  const hourMinute = fileName.match(/\b(\d{1,2})h(?:our)?[._ -]?(\d{1,2})m\b/i);
+  if (hourMinute) return Number(hourMinute[1]) * 3600 + Number(hourMinute[2]) * 60;
+
+  const minute = fileName.match(/\b(\d{2,3})[._ -]?(min|minute|minutes)\b/i);
+  if (minute) return Number(minute[1]) * 60;
+
+  return 0;
+}
+
+async function renderCaption(entry, env) {
+  const settings = await getSettings(env);
+  const titleLine = entry.englishTitle ? `${entry.title} (${entry.englishTitle})` : entry.title;
+  const replacements = {
+    title: escapeHtml(entry.title || ""),
+    english_title: escapeHtml(entry.englishTitle || ""),
+    title_line: escapeHtml(titleLine || ""),
+    type: escapeHtml(entry.type || ""),
+    type_label: escapeHtml(typeLabel(entry)),
+    year: escapeHtml(entry.year || "-"),
+    audio: escapeHtml((entry.audio || []).join("، ") || "-"),
+    genres: escapeHtml(entry.genres || "-"),
+    description: escapeHtml(entry.description || "-"),
+    imdb: escapeHtml(entry.imdb || "-"),
+    duration: escapeHtml(entry.duration || firstDuration(entry.files) || "-"),
+    season: escapeHtml(entry.season || ""),
+    episode: escapeHtml(entry.episode || "")
+  };
+
+  return (settings.template || DEFAULT_TEMPLATE).replace(/\{(\w+)\}/g, (_, key) => replacements[key] ?? "");
+}
+
+function typeLabel(entry) {
+  if (entry.type === "series") return "سریال";
+  if (entry.type === "episode") return `قسمت ${entry.episode || "؟"} فصل ${entry.season || "؟"}`;
+  return "فیلم";
+}
+
+function firstDuration(files = []) {
+  return files.find((file) => file.duration)?.duration || "";
+}
+
+function promptForStep(step) {
+  return {
+    parentId: TEXT.parentId,
+    season: TEXT.season,
+    episode: TEXT.episode,
+    poster: TEXT.poster,
+    title: TEXT.title,
+    englishTitle: TEXT.englishTitle,
+    year: TEXT.year,
+    audio: TEXT.audio,
+    genres: TEXT.genres,
+    description: TEXT.description,
+    imdb: TEXT.imdb,
+    duration: TEXT.duration,
+    files: TEXT.files
+  }[step] || TEXT.welcome;
+}
+
+function mainMenu(role) {
+  if (!canPublish(role)) return undefined;
+  const rows = [
+    [
+      { text: "فیلم جدید", callback_data: "new:movie" },
+      { text: "سریال جدید", callback_data: "new:series" }
+    ],
+    [
+      { text: "قسمت جدید", callback_data: "new:episode" }
+    ]
+  ];
+
+  if (canManage(role)) {
+    rows.push([{ text: "راهنما", callback_data: "menu" }]);
+  }
+
+  return { inline_keyboard: rows };
+}
+
+function typeKeyboard() {
+  return {
+    inline_keyboard: [
+      [
+        { text: "فیلم", callback_data: "new:movie" },
+        { text: "سریال", callback_data: "new:series" }
+      ],
+      [{ text: "قسمت سریال", callback_data: "new:episode" }]
+    ]
+  };
+}
+
+function audioKeyboard(selected = []) {
+  const mark = (label) => selected.includes(label) ? `✓ ${label}` : label;
+  return {
+    inline_keyboard: [
+      [
+        { text: mark("دوبله فارسی"), callback_data: "audio:دوبله فارسی" },
+        { text: mark("زیرنویس فارسی"), callback_data: "audio:زیرنویس فارسی" }
+      ],
+      [
+        { text: mark("زبان اصلی"), callback_data: "audio:زبان اصلی" },
+        { text: TEXT.done, callback_data: "audio_done" }
+      ]
+    ]
+  };
+}
+
+function qualityKeyboard() {
+  return {
+    inline_keyboard: [
+      [
+        { text: "480p", callback_data: "quality:480p" },
+        { text: "720p", callback_data: "quality:720p" }
+      ],
+      [
+        { text: "1080p", callback_data: "quality:1080p" },
+        { text: "4K", callback_data: "quality:4K" }
+      ]
+    ]
+  };
+}
+
+function fileActionsKeyboard() {
+  return {
+    inline_keyboard: [[{ text: TEXT.review, callback_data: "review" }]]
+  };
+}
+
+function publishKeyboard() {
+  return {
+    inline_keyboard: [
+      [{ text: TEXT.publish, callback_data: "publish" }],
+      [{ text: "بازگشت به آپلود فایل", callback_data: "review" }]
+    ]
+  };
+}
+
+function downloadKeyboard(files = [], env) {
+  const rows = files.map((file) => {
+    const parts = [file.quality, file.audio?.join("، "), file.sizeLabel].filter(Boolean);
+    return [{
+      text: `دریافت ${parts.join(" - ")}`,
+      url: `https://t.me/${env.BOT_USERNAME}?start=file_${file.id}`
+    }];
+  });
+
+  return rows.length ? { inline_keyboard: rows } : undefined;
+}
+
+async function addEpisodeToSeries(parentId, episodeId, env) {
+  const key = `series:${parentId}:episodes`;
+  const episodes = await getJson(env, key, []);
+  episodes.push(episodeId);
+  await env.BOT_KV.put(key, JSON.stringify(unique(episodes)));
+}
+
+async function isMainChannelMember(userId, env) {
+  try {
+    const result = await telegram(env, "getChatMember", {
+      chat_id: env.MAIN_CHANNEL_ID,
+      user_id: userId
+    });
+    return ["creator", "administrator", "member"].includes(result.result?.status);
+  } catch {
+    return false;
+  }
 }
 
 async function roleFor(userId, env) {
@@ -533,14 +773,12 @@ function canPublish(role) {
 }
 
 async function deny(message, env) {
-  const lang = await langForUser(message.from.id, env);
-  return sendMessage(env, message.chat.id, t(lang, "unauthorized"));
+  return sendMessage(env, message.chat.id, TEXT.noAccess);
 }
 
 async function getSettings(env) {
   const existing = await getJson(env, "settings");
   return {
-    languageMode: env.DEFAULT_LANGUAGE_MODE || "choice",
     admins: [],
     publishers: [],
     template: DEFAULT_TEMPLATE,
@@ -552,25 +790,17 @@ function putSettings(settings, env) {
   return env.BOT_KV.put("settings", JSON.stringify(settings));
 }
 
-async function getUser(userId, env) {
-  return getJson(env, `user:${userId}`, {});
-}
-
-async function updateUser(userId, patch, env) {
-  const user = await getUser(userId, env);
-  await env.BOT_KV.put(`user:${userId}`, JSON.stringify({ ...user, ...patch }));
-}
-
 async function recordUser(from, env) {
-  const user = await getUser(from.id, env);
+  const current = await getJson(env, `user:${from.id}`, {});
   await env.BOT_KV.put(`user:${from.id}`, JSON.stringify({
-    ...user,
+    ...current,
     id: from.id,
-    firstName: from.first_name,
-    lastName: from.last_name,
-    username: from.username,
+    firstName: from.first_name || "",
+    lastName: from.last_name || "",
+    username: from.username || "",
     updatedAt: new Date().toISOString()
   }));
+
   const users = await getJson(env, "users:index", []);
   if (!users.map(String).includes(String(from.id))) {
     users.push(from.id);
@@ -578,15 +808,8 @@ async function recordUser(from, env) {
   }
 }
 
-async function langForUser(userId, env) {
-  const settings = await getSettings(env);
-  if (settings.languageMode === "fa" || settings.languageMode === "en") return settings.languageMode;
-  const user = await getUser(userId, env);
-  return user.language || "en";
-}
-
 async function putSession(userId, session, env) {
-  await env.BOT_KV.put(`session:${userId}`, JSON.stringify(session), { expirationTtl: SESSION_TTL });
+  return env.BOT_KV.put(`session:${userId}`, JSON.stringify(session), { expirationTtl: SESSION_TTL });
 }
 
 async function getSession(userId, env) {
@@ -594,7 +817,7 @@ async function getSession(userId, env) {
 }
 
 async function clearSession(userId, env) {
-  await env.BOT_KV.delete(`session:${userId}`);
+  return env.BOT_KV.delete(`session:${userId}`);
 }
 
 async function getJson(env, key, fallback = null) {
@@ -602,145 +825,12 @@ async function getJson(env, key, fallback = null) {
   return raw ? JSON.parse(raw) : fallback;
 }
 
-async function renderCaption(entry, env) {
-  const settings = await getSettings(env);
-  const titleLine = entry.englishTitle ? `${entry.title} (${entry.englishTitle})` : entry.title;
-  const genreDesc = splitFirstLine(entry.genreDesc || "");
-  const replacements = {
-    title: escapeHtml(entry.title || ""),
-    english_title: escapeHtml(entry.englishTitle || ""),
-    title_line: escapeHtml(titleLine || ""),
-    type: escapeHtml(entry.type || ""),
-    type_label: escapeHtml(typeLabel(entry)),
-    year: escapeHtml(entry.year || "-"),
-    audio: escapeHtml((entry.audio || []).join(", ") || "-"),
-    genres: escapeHtml(genreDesc.first || "-"),
-    description: escapeHtml(genreDesc.rest || entry.genreDesc || "-"),
-    imdb: escapeHtml(entry.imdb || "-"),
-    duration: escapeHtml(entry.duration || "-"),
-    season: escapeHtml(entry.season || ""),
-    episode: escapeHtml(entry.episode || "")
-  };
-  return (settings.template || DEFAULT_TEMPLATE).replace(/\{(\w+)\}/g, (_, key) => replacements[key] ?? "");
-}
-
-function typeLabel(entry) {
-  if (entry.type === "episode") return `Series S${entry.season || "?"}E${entry.episode || "?"}`;
-  if (entry.type === "series_parent") return "Series";
-  return "Movie";
-}
-
-function downloadKeyboard(files, env) {
-  const rows = (files || []).map((file) => [{
-    text: `${file.quality || "File"} ${file.sizeLabel || ""}`.trim(),
-    url: `https://t.me/${env.BOT_USERNAME}?start=file_${file.id}`
-  }]);
-  return rows.length ? { inline_keyboard: rows } : undefined;
-}
-
-function audioKeyboard() {
-  return {
-    inline_keyboard: [
-      [
-        { text: "Dubbed", callback_data: "audio:Dubbed" },
-        { text: "Subtitled", callback_data: "audio:Subtitled" }
-      ],
-      [
-        { text: "Original", callback_data: "audio:Original" },
-        { text: "Done", callback_data: "audio_done" }
-      ]
-    ]
-  };
-}
-
-function qualityKeyboard() {
-  return {
-    inline_keyboard: [[
-      { text: "480p", callback_data: "quality:480p" },
-      { text: "720p", callback_data: "quality:720p" },
-      { text: "1080p", callback_data: "quality:1080p" },
-      { text: "4K", callback_data: "quality:4K" }
-    ]]
-  };
-}
-
-async function promptForMoreFiles(chatId, lang, env) {
-  return sendMessage(env, chatId, t(lang, "sendFiles"), {
-    inline_keyboard: [[{ text: t(lang, "reviewButton"), callback_data: "review" }]]
-  });
-}
-
-function extractMedia(message) {
-  if (message.video) {
-    return {
-      kind: "video",
-      fileId: message.video.file_id,
-      fileSize: message.video.file_size,
-      fileName: message.video.file_name,
-      quality: message.video.height ? `${message.video.height}p` : null
-    };
-  }
-  if (message.document) {
-    return {
-      kind: "document",
-      fileId: message.document.file_id,
-      fileSize: message.document.file_size,
-      fileName: message.document.file_name,
-      quality: detectQuality(message.document.file_name || "")
-    };
-  }
-  return null;
-}
-
-function detectQuality(fileName) {
-  const match = fileName.match(/\b(2160p|4k|1080p|720p|480p|360p)\b/i);
-  if (!match) return null;
-  return match[1].toLowerCase() === "4k" ? "4K" : match[1].toLowerCase();
-}
-
-function largestPhoto(photos = []) {
-  return photos.reduce((best, photo) => {
-    if (!best) return photo;
-    return (photo.file_size || 0) > (best.file_size || 0) ? photo : best;
-  }, null);
-}
-
-function formatBytes(bytes = 0) {
-  if (!bytes) return "";
-  const units = ["B", "KB", "MB", "GB"];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
-}
-
-async function isMainChannelMember(userId, env) {
-  try {
-    const result = await telegram(env, "getChatMember", {
-      chat_id: env.MAIN_CHANNEL_ID,
-      user_id: userId
-    });
-    return ["creator", "administrator", "member"].includes(result.result?.status);
-  } catch {
-    return false;
-  }
-}
-
-function channelUrl(env) {
-  if (env.MAIN_CHANNEL_URL) return env.MAIN_CHANNEL_URL;
-  const value = String(env.MAIN_CHANNEL_ID || "");
-  if (value.startsWith("@")) return `https://t.me/${value.slice(1)}`;
-  return "https://t.me/";
-}
-
 async function sendMessage(env, chatId, text, replyMarkup) {
   return telegram(env, "sendMessage", {
     chat_id: chatId,
     text,
     parse_mode: "HTML",
+    disable_web_page_preview: true,
     reply_markup: replyMarkup
   });
 }
@@ -770,25 +860,48 @@ async function telegram(env, method, body) {
     body: JSON.stringify(stripUndefined(body))
   });
   const payload = await response.json();
-  if (!payload.ok) throw new Error(`Telegram ${method} failed: ${JSON.stringify(payload)}`);
+  if (!payload.ok) {
+    throw new Error(payload.description || `Telegram ${method} failed`);
+  }
   return payload;
 }
 
-function stripUndefined(value) {
-  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined));
+function largestPhoto(photos = []) {
+  return photos.reduce((best, photo) => {
+    if (!best) return photo;
+    return (photo.file_size || 0) > (best.file_size || 0) ? photo : best;
+  }, null);
 }
 
-function splitFirstLine(text) {
-  const [first, ...rest] = text.split(/\r?\n/);
-  return { first: first || "", rest: rest.join("\n").trim() };
+function formatBytes(bytes = 0) {
+  if (!bytes) return "";
+  const units = ["B", "KB", "MB", "GB"];
+  let value = bytes;
+  let index = 0;
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024;
+    index++;
+  }
+  return `${value.toFixed(value >= 10 || index === 0 ? 0 : 1)} ${units[index]}`;
 }
 
-function toggle(values, value) {
-  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
+function formatDuration(seconds = 0) {
+  if (!seconds) return "";
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (h > 0) return `${h} ساعت و ${m} دقیقه`;
+  return `${m} دقیقه`;
 }
 
-function unique(values) {
-  return [...new Set(values)];
+function channelUrl(env) {
+  if (env.MAIN_CHANNEL_URL) return env.MAIN_CHANNEL_URL;
+  const id = String(env.MAIN_CHANNEL_ID || "");
+  if (id.startsWith("@")) return `https://t.me/${id.slice(1)}`;
+  return "https://t.me/";
+}
+
+function cleanText(value = "") {
+  return String(value).trim();
 }
 
 function escapeHtml(value) {
@@ -798,8 +911,16 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;");
 }
 
-function t(lang, key) {
-  return I18N[lang]?.[key] || I18N.en[key] || key;
+function stripUndefined(value) {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined && v !== null));
+}
+
+function toggle(values, value) {
+  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
+}
+
+function unique(values) {
+  return [...new Set(values)];
 }
 
 function json(value, init = {}) {
@@ -812,16 +933,36 @@ function json(value, init = {}) {
   });
 }
 
-function helpFor(role) {
-  const common = "/start - start bot\n/cancel - cancel current wizard";
+function help(role) {
+  const common = [
+    "/start - شروع",
+    "/cancel - لغو عملیات فعلی"
+  ];
+
+  if (canPublish(role)) {
+    common.push(
+      "/upload - شروع انتشار",
+      "/movie - فیلم جدید",
+      "/series - سریال جدید",
+      "/episode - قسمت جدید"
+    );
+  }
+
+  if (canManage(role)) {
+    common.push(
+      "/broadcast - ارسال پیام همگانی",
+      "/template - تغییر قالب پست",
+      "/addpublisher USER_ID - افزودن ناشر",
+      "/removepublisher USER_ID - حذف ناشر"
+    );
+  }
+
   if (role === "owner") {
-    return `${common}\n/upload - publish content\n/new_series - create parent series\n/add_episode - add episode\n/broadcast - message users\n/setlang fa|en|choice\n/settemplate ...\n/addadmin id\n/removeadmin id\n/addpublisher id\n/removepublisher id`;
+    common.push(
+      "/addadmin USER_ID - افزودن ادمین",
+      "/removeadmin USER_ID - حذف ادمین"
+    );
   }
-  if (role === "admin") {
-    return `${common}\n/upload - publish content\n/new_series - create parent series\n/add_episode - add episode\n/broadcast - message users\n/setlang fa|en|choice\n/settemplate ...\n/addpublisher id\n/removepublisher id`;
-  }
-  if (role === "publisher") {
-    return `${common}\n/upload - publish content\n/new_series - create parent series\n/add_episode - add episode`;
-  }
-  return common;
+
+  return common.join("\n");
 }
